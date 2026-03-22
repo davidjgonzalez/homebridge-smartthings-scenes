@@ -2,18 +2,18 @@
   "name": "homebridge-smartthings-scenes",
   "displayName": "SmartThings Scenes",
   "type": "module",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "description": "Expose SmartThings scenes (aka Routines) as Switch accessories for Home app automations.",
   "author": "David",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/davidjgonzalez/homebridge-smartthings-routines#readme",
+  "homepage": "https://github.com/davidjgonzalez/homebridge-smartthings-scenes#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/davidjgonzalez/homebridge-smartthings-routines.git"
+    "url": "https://github.com/davidjgonzalez/homebridge-smartthings-scenes.git"
   },
   "bugs": {
-    "url": "https://github.com/davidjgonzalez/homebridge-smartthings-routines/issues"
+    "url": "https://github.com/davidjgonzalez/homebridge-smartthings-scenes/issues"
   },
   "keywords": [
     "homebridge-plugin",
