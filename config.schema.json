@@ -1,0 +1,92 @@
+{
+  "pluginAlias": "SmartThingsRoutines",
+  "pluginType": "platform",
+  "singular": true,
+  "strictValidation": false,
+  "schema": {
+    "type": "object",
+    "title": "SmartThings Routines",
+    "description": "SmartThings API: Bearer accessToken on each request; clientId + clientSecret + refreshToken to renew. Each routine name matches a scene name; the plugin runs POST /v1/scenes/{id}/execute. redirectUri only for in-plugin browser OAuth (advanced).",
+    "required": ["name", "clientId", "clientSecret", "routines"],
+    "additionalProperties": false,
+    "default": {
+      "name": "SmartThings Routines",
+      "clientId": "",
+      "clientSecret": "",
+      "accessToken": "",
+      "refreshToken": "",
+      "tokenExpiresInSeconds": 82000,
+      "redirectUri": "",
+      "routines": [{ "name": "Good Morning" }]
+    },
+    "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "SmartThings Routines",
+        "description": "Label for this platform in Homebridge (shown in logs and the UI)."
+      },
+      "clientId": {
+        "title": "Client ID",
+        "type": "string",
+        "default": "",
+        "description": "OAuth client_id. Required with Client Secret for refresh_token grants (SmartThings OAuth on api.smartthings.com)."
+      },
+      "clientSecret": {
+        "title": "Client Secret",
+        "type": "string",
+        "default": "",
+        "description": "OAuth client secret. Required for refresh; same app as Client ID."
+      },
+      "accessToken": {
+        "title": "Access token",
+        "type": "string",
+        "default": "",
+        "description": "Bearer token for SmartThings REST API (Authorization header). Paste access_token from curl token exchange. Optional if tokens already saved on disk from a prior run."
+      },
+      "refreshToken": {
+        "title": "Refresh token",
+        "type": "string",
+        "default": "",
+        "description": "Used with Client ID/Secret to obtain new access tokens. Paste refresh_token from the same token response."
+      },
+      "tokenExpiresInSeconds": {
+        "title": "Token expiry (seconds)",
+        "type": "number",
+        "default": 86399,
+        "description": "Paste expires_in from the OAuth token response (often 86399). Used to schedule refresh; stays valid across refreshes because each access token lifetime matches the same expires_in."
+      },
+      "redirectUri": {
+        "title": "Redirect URI (advanced)",
+        "type": "string",
+        "default": "",
+        "description": "Only if you skip pasted tokens and use the plugin’s built-in browser OAuth instead. Must be your HTTPS callback URL (e.g. ngrok). Not needed for the usual copy-paste setup."
+      },
+      "routines": {
+        "title": "Routines",
+        "type": "array",
+        "minItems": 1,
+        "default": [{ "name": "Good Morning" }],
+        "description": "Scenes to expose as switches. Names must match scene names from startup logs (GET /v1/scenes).",
+        "items": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "title": "Routine name",
+              "type": "string",
+              "default": "",
+              "description": "Exact scene name as listed in Homebridge logs at startup ([scene] lines)"
+            },
+            "sceneId": {
+              "title": "Scene ID (optional)",
+              "type": "string",
+              "default": "",
+              "description": "Skip name lookup—use the UUID from logs or the API if matching by name fails"
+            }
+          }
+        }
+      }
+    }
+  }
+}

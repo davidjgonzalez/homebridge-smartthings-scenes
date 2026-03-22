@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SmartThings Scenes OAuth helper</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3d8bfd;
+      --ok: #3ecf8e;
+      --font: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --step-accent: #2d4a6f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.25rem 1rem 2rem;
+      max-width: 1200px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .page-head { margin-bottom: 1.25rem; }
+    h1 { font-size: 1.35rem; font-weight: 600; margin: 0 0 0.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+    .layout {
+      display: grid;
+      gap: 1rem;
+    }
+    @media (min-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(280px, 340px) 1fr;
+        align-items: start;
+      }
+      .col-inputs {
+        position: sticky;
+        top: 1rem;
+      }
+    }
+
+    .panel, .step-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+    .panel { margin-bottom: 0; }
+    .step-card { margin-bottom: 1rem; }
+    .step-card:last-child { margin-bottom: 0; }
+    .step-card {
+      border-left: 3px solid var(--step-accent);
+    }
+
+    .panel h2, .step-head h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0;
+      font-weight: 600;
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.65rem;
+    }
+    .step-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-lead {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0 0 0.75rem;
+    }
+
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      margin-bottom: 0.75rem;
+    }
+    input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    textarea.paste-area {
+      width: 100%;
+      min-height: 4.5rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      margin-bottom: 0.5rem;
+      resize: vertical;
+    }
+    textarea.paste-area:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .paste-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+    button {
+      font-family: var(--font);
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:hover { filter: brightness(1.08); }
+    pre, .code {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }
+    pre.cli-command { margin-bottom: 0.75rem; }
+    .copy-row pre.cli-command { margin-bottom: 0; }
+    .copy-block { margin-bottom: 1rem; }
+    .copy-block:last-child { margin-bottom: 0; }
+    .copy-row {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-top: 0.35rem;
+    }
+    .copy-row .code {
+      flex: 1;
+      min-width: 0;
+    }
+    .copy-row .btns {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0;
+      align-self: stretch;
+      justify-content: flex-start;
+    }
+    @media (max-width: 520px) {
+      .copy-row { flex-direction: column; }
+      .copy-row .btns { flex-direction: row; flex-wrap: wrap; align-self: flex-start; }
+    }
+    .notify {
+      display: none;
+      font-size: 0.85rem;
+      margin: 0.5rem 0 0;
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      background: rgba(62, 207, 142, 0.12);
+      border: 1px solid rgba(62, 207, 142, 0.35);
+      color: var(--ok);
+    }
+    .notify.visible { display: block; }
+    .notify.err {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #f0a8a8;
+    }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 0.5rem; margin-bottom: 0.5rem; }
+    .ok { color: var(--ok); font-size: 0.8rem; min-height: 1.2rem; margin-top: 0.5rem; }
+    details { margin-top: 0.75rem; }
+    details summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; }
+    ul.instructions { margin: 0.5rem 0 0; padding-left: 1.25rem; color: var(--muted); font-size: 0.88rem; }
+    a { color: var(--accent); }
+    .step-card .hint:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <header class="page-head">
+    <h1>SmartThings Scenes OAuth helper</h1>
+    <p class="sub">Two columns: enter values on the left (saved automatically in this browser). Follow the steps on the right.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="col-inputs">
+      <section class="panel">
+        <h2>Your inputs</h2>
+        <p class="hint" style="margin-top: 0.35rem;">In the order you’ll need them:</p>
+
+        <label for="ngrok">1. Ngrok HTTPS base URL (no trailing slash)</label>
+        <input type="text" id="ngrok" placeholder="https://abc123.ngrok-free.app" autocomplete="off" />
+
+        <label for="port">2. Local port (for <code>ngrok http</code>)</label>
+        <input type="number" id="port" value="38400" min="1" max="65535" />
+
+        <label for="clientId">3. Client ID (after <code>apps:create</code>)</label>
+        <input type="text" id="clientId" placeholder="uuid" autocomplete="off" />
+
+        <label for="clientSecret">4. Client Secret (after <code>apps:create</code>)</label>
+        <input type="password" id="clientSecret" placeholder="uuid" autocomplete="off" />
+
+        <label for="state">5. OAuth <code>state</code> (from callback JSON / URL)</label>
+        <input type="text" id="state" placeholder="paste after authorize, or leave empty" autocomplete="off" />
+
+        <label for="code">6. Authorization <code>code</code> (from <code>/callback</code>)</label>
+        <input type="text" id="code" placeholder="paste after browser redirect" autocomplete="off" />
+
+        <div class="btns">
+          <button type="button" id="btnClear">Clear saved</button>
+        </div>
+        <p class="notify" id="inputNotify" aria-live="polite" role="status"></p>
+        <p class="hint" style="margin-bottom: 0;">Inputs are saved automatically (<code>localStorage</code>). Token paste in step 5 is session-only.</p>
+      </section>
+    </aside>
+
+    <div class="col-steps">
+      <section class="step-card" aria-labelledby="step1-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">1</span>
+          <h2 id="step1-title">Start ngrok</h2>
+        </div>
+        <p class="step-lead">In a terminal, expose the OAuth helper port. Copy the HTTPS forwarding URL into <strong>Ngrok HTTPS base URL</strong> on the left (or paste below).</p>
+        <label>Command</label>
+        <div class="copy-row">
+          <pre id="outNgrok" class="code"></pre>
+          <div class="btns"><button type="button" data-copy="outNgrok">Copy</button></div>
+        </div>
+        <label for="pasteNgrok">Paste ngrok URL or CLI output</label>
+        <textarea id="pasteNgrok" class="paste-area" placeholder="https://xxxx.ngrok-free.app or a line from `ngrok http`…" rows="3"></textarea>
+        <div class="paste-actions">
+          <button type="button" class="primary" id="btnApplyNgrok">Apply to Ngrok URL</button>
+        </div>
+      </section>
+
+      <section class="step-card" aria-labelledby="step2-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">2</span>
+          <h2 id="step2-title">Create the SmartThings app</h2>
+        </div>
+        <p class="step-lead">Run the CLI locally. When prompted, paste the block below (OAuth-In App). Scopes: locations (r/x), scenes (r/x)—same as <code>auth.ts</code>.</p>
+        <div class="copy-block">
+          <label>Command</label>
+          <div class="copy-row">
+            <pre id="outCliCommand" class="code cli-command">smartthings apps:create</pre>
+            <div class="btns"><button type="button" data-copy="outCliCommand">Copy</button></div>
+          </div>
+        </div>
+        <label>Values for the prompts</label>
+        <div class="copy-block">
+          <label>App type</label>
+          <pre id="outCliAppType" class="code"></pre>
+        </div>
+        <div class="copy-block">
+          <label>Target URL</label>
+          <div class="copy-row">
+            <pre id="outCliTarget" class="code"></pre>
+            <div class="btns"><button type="button" data-copy="outCliTarget">Copy</button></div>
+          </div>
+        </div>
+        <div class="copy-block">
+          <label>Redirect URI</label>
+          <div class="copy-row">
+            <pre id="outCliRedirect" class="code"></pre>
+            <div class="btns"><button type="button" data-copy="outCliRedirect">Copy</button></div>
+          </div>
+        </div>
+        <div class="copy-block">
+          <label>Scopes</label>
+          <pre id="outCliScopes" class="code"></pre>
+        </div>
+        <p class="hint" style="margin-bottom: 0.75rem;">After creation, save Client ID and Client Secret on the left.</p>
+        <label for="pasteCli">Paste CLI output (Client ID / Secret)</label>
+        <textarea id="pasteCli" class="paste-area" placeholder="Paste the OAuth block (OAuth Client Id / OAuth Client Secret lines), JSON, or any text with those labels…" rows="4"></textarea>
+        <div class="paste-actions">
+          <button type="button" class="primary" id="btnApplyCli">Apply IDs to inputs</button>
+        </div>
+      </section>
+
+      <section class="step-card" aria-labelledby="step3-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">3</span>
+          <h2 id="step3-title">URLs for the app &amp; OAuth</h2>
+        </div>
+        <p class="step-lead">Use Target URL and Redirect URI in the SmartThings developer workspace / app settings. Open the authorize URL in a browser (same Samsung account as the SmartThings app).</p>
+        <div class="copy-block">
+          <label>Target URL (CLI + SmartThings app)</label>
+          <div class="copy-row">
+            <pre id="outTarget" class="code"></pre>
+            <div class="btns"><button type="button" data-copy="outTarget">Copy</button></div>
+          </div>
+        </div>
+        <div class="copy-block">
+          <label>Redirect URI</label>
+          <div class="copy-row">
+            <pre id="outRedirect" class="code"></pre>
+            <div class="btns"><button type="button" data-copy="outRedirect">Copy</button></div>
+          </div>
+        </div>
+        <div class="copy-block">
+          <label>OAuth authorize URL</label>
+          <div class="copy-row">
+            <pre id="outAuthorize" class="code"></pre>
+            <div class="btns">
+              <button type="button" class="primary" id="btnOpenAuth">Open in new tab</button>
+              <button type="button" data-copy="outAuthorize">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step-card" aria-labelledby="step4-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">4</span>
+          <h2 id="step4-title">Get the authorization code</h2>
+        </div>
+        <p class="step-lead">After you approve access, you may get a redirect URL to <code>/callback</code>, or a JSON body like <code>{"code":"…","state":"…"}</code>. Paste any of those here.</p>
+        <label for="pasteCallback">Paste callback URL, query string, or JSON</label>
+        <textarea id="pasteCallback" class="paste-area" placeholder='https://…/callback?code=… or {"code":"…","state":"…"}' rows="3"></textarea>
+        <div class="paste-actions">
+          <button type="button" class="primary" id="btnApplyCallback">Apply to inputs</button>
+        </div>
+      </section>
+
+      <section class="step-card" aria-labelledby="step5-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">5</span>
+          <h2 id="step5-title">Exchange code for tokens</h2>
+        </div>
+        <p class="step-lead">When the left side has Client ID, Secret, code, and ngrok URL, click <strong>Exchange code</strong> to call SmartThings from this helper (same origin—no browser CORS). Or run <code>curl</code> below and paste the response.</p>
+        <div class="copy-block">
+          <label>curl (optional)</label>
+          <div class="copy-row">
+            <pre id="outCurl" class="code"></pre>
+            <div class="btns"><button type="button" data-copy="outCurl">Copy</button></div>
+          </div>
+        </div>
+        <div class="paste-actions">
+          <button type="button" class="primary" id="btnExchangeTokens">Exchange code (via this server)</button>
+        </div>
+        <label for="pasteTokens">Token response (filled by Exchange code, or paste from curl)</label>
+        <textarea id="pasteTokens" class="paste-area" placeholder='{ "access_token": "…", "refresh_token": "…", … }' rows="5"></textarea>
+        <div class="paste-actions">
+          <button type="button" class="primary" id="btnApplyTokens">Use tokens in Homebridge JSON</button>
+        </div>
+        <p class="hint">Tokens stay in memory for this tab only until you refresh.</p>
+      </section>
+
+      <section class="step-card" aria-labelledby="step6-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">6</span>
+          <h2 id="step6-title">Homebridge config JSON</h2>
+        </div>
+        <p class="step-lead">After you have tokens (step 5), copy this into your Homebridge config.</p>
+        <div class="copy-row">
+          <pre id="outHb" class="code"></pre>
+          <div class="btns"><button type="button" data-copy="outHb">Copy</button></div>
+        </div>
+        <p class="ok" id="copyMsg" aria-live="polite"></p>
+      </section>
+
+      <section class="step-card" aria-labelledby="step7-title">
+        <div class="step-head">
+          <span class="step-num" aria-hidden="true">7</span>
+          <h2 id="step7-title">What this tool cannot do</h2>
+        </div>
+        <ul class="instructions">
+          <li>Run <code>npx --yes @smartthings/cli apps:create</code> for you—you run it locally.</li>
+          <li>Run ngrok—you start it in another terminal.</li>
+          <li>Approve Samsung login / confirmation links—you use the same Samsung account as the SmartThings app.</li>
+        </ul>
+        <details>
+          <summary>Full README</summary>
+          <p class="hint">See the repository <code>README.md</code> for troubleshooting (422 targetUrl, empty scenes, etc.).</p>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const AUTH = 'https://api.smartthings.com/oauth';
+    const SCOPES =
+      'r:locations:* x:locations:* r:scenes:* x:scenes:*';
+    const STORAGE_KEY = 'st-oauth-helper-v1';
+
+    let oauthAccessToken = '';
+    let oauthRefreshToken = '';
+
+    const $ = (id) => document.getElementById(id);
+
+    function normalizeBase(url) {
+      let u = (url || '').trim();
+      if (!u) return '';
+      u = u.replace(/\/+$/, '');
+      if (!/^https:\/\//i.test(u)) {
+        if (/^http:\/\//i.test(u)) u = 'https://' + u.slice(7);
+        else u = 'https://' + u;
+      }
+      return u;
+    }
+
+    function buildAuthorizeUrl(clientId, redirectUri, state) {
+      const p = new URLSearchParams({
+        response_type: 'code',
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        scope: SCOPES,
+        state: state || 'x',
+      });
+      return AUTH + '/authorize?' + p.toString();
+    }
+
+    function buildCurl(clientId, clientSecret, code, redirectUriEncoded) {
+      return (
+        'curl -X POST "' + AUTH + '/token" \\\n' +
+        '  -u "' + clientId + ':' + clientSecret + '" \\\n' +
+        "  -H 'Content-Type: application/x-www-form-urlencoded' \\\n" +
+        '  -d "grant_type=authorization_code&code=' +
+        encodeURIComponent(code) +
+        '&redirect_uri=' +
+        redirectUriEncoded +
+        '"'
+      );
+    }
+
+    function update() {
+      const base = normalizeBase($('ngrok').value);
+      const port = String($('port').value || '38400');
+      const clientId = $('clientId').value.trim();
+      const clientSecret = $('clientSecret').value;
+      const code = $('code').value.trim();
+      const state = $('state').value.trim() || 'oauth-state';
+
+      const target = base ? base + '/smartthings' : '(set ngrok URL)';
+      const redirect = base ? base + '/callback' : '(set ngrok URL)';
+      const redirectEnc = base ? encodeURIComponent(redirect) : '';
+
+      $('outTarget').textContent = target;
+      $('outRedirect').textContent = redirect;
+
+      if (clientId && base) {
+        $('outAuthorize').textContent = buildAuthorizeUrl(clientId, redirect, state);
+      } else {
+        $('outAuthorize').textContent = '(need Client ID + ngrok URL)';
+      }
+
+      $('outCliAppType').textContent = 'OAuth-In App';
+      $('outCliTarget').textContent = target;
+      $('outCliRedirect').textContent = redirect;
+      $('outCliScopes').textContent = SCOPES;
+
+      $('outNgrok').textContent = 'ngrok http ' + port;
+
+      if (clientId && clientSecret && code && base) {
+        $('outCurl').textContent = buildCurl(clientId, clientSecret, code, redirectEnc);
+      } else {
+        $('outCurl').textContent =
+          '# Need Client ID, Client Secret, authorization code, and ngrok URL.\n' +
+          '# Complete authorize in browser; paste ?code= from /callback into step 4 or the left column.';
+      }
+
+      const at = oauthAccessToken || 'PASTE_access_token_FROM_curl';
+      const rt = oauthRefreshToken || 'PASTE_refresh_token_FROM_curl';
+      $('outHb').textContent = JSON.stringify(
+        {
+          name: 'SmartThings Routines',
+          platform: 'SmartThingsRoutines',
+          clientId: clientId || 'YOUR_CLIENT_ID',
+          clientSecret: clientSecret || 'YOUR_CLIENT_SECRET',
+          accessToken: at,
+          refreshToken: rt,
+          tokenExpiresInSeconds: 86399,
+          routines: [{ name: 'Your routine name' }],
+        },
+        null,
+        2
+      );
+    }
+
+    let persistTimer;
+    function persistInputs() {
+      const data = {
+        ngrok: $('ngrok').value,
+        port: $('port').value,
+        clientId: $('clientId').value,
+        clientSecret: $('clientSecret').value,
+        code: $('code').value,
+        state: $('state').value,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        notifyInput('Could not save—storage may be blocked or full.', true);
+      }
+    }
+
+    function schedulePersist() {
+      clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => persistInputs(), 400);
+    }
+
+    let inputNotifyTimer;
+    function notifyInput(msg, isErr) {
+      const el = $('inputNotify');
+      el.textContent = msg;
+      el.classList.toggle('err', !!isErr);
+      el.classList.add('visible');
+      clearTimeout(inputNotifyTimer);
+      inputNotifyTimer = setTimeout(() => {
+        el.textContent = '';
+        el.classList.remove('visible', 'err');
+      }, 2800);
+    }
+
+    function extractHttpsUrls(text) {
+      const re = /https:\/\/[^\s\)\]'"<>]+/gi;
+      return text.match(re) || [];
+    }
+
+    /** OAuth credentials from SmartThings CLI table output (or subset). Avoids using App Id as Client Id. */
+    function parseOAuthClientCredentials(text) {
+      const t = text.replace(/\r\n/g, '\n');
+      const oneUuid = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+      let clientId = '';
+      let clientSecret = '';
+
+      const idM = t.match(
+        /OAuth\s+Client\s+Id\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
+      );
+      const secM = t.match(
+        /OAuth\s+Client\s+Secret\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
+      );
+      if (idM) clientId = idM[1].toLowerCase();
+      if (secM) clientSecret = secM[1].toLowerCase();
+
+      if (!clientId || !clientSecret) {
+        for (const line of t.split('\n')) {
+          if (!clientId && /OAuth\s+Client\s+Id\b/i.test(line)) {
+            const m = line.match(oneUuid);
+            if (m) clientId = m[1].toLowerCase();
+          }
+          if (!clientSecret && /OAuth\s+Client\s+Secret\b/i.test(line)) {
+            const m = line.match(oneUuid);
+            if (m) clientSecret = m[1].toLowerCase();
+          }
+        }
+      }
+
+      if (clientId && clientSecret) {
+        return { clientId, clientSecret };
+      }
+
+      const oauthSection = t.split(/OAuth\s+Info/i)[1];
+      if (oauthSection) {
+        const inBlock = oauthSection.match(
+          /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+        );
+        if (inBlock && inBlock.length >= 2) {
+          return {
+            clientId: inBlock[0].toLowerCase(),
+            clientSecret: inBlock[1].toLowerCase(),
+          };
+        }
+      }
+
+      try {
+        const j = JSON.parse(t);
+        const cid = j.client_id ?? j.clientId ?? j.oauthClientId;
+        const cs = j.client_secret ?? j.clientSecret ?? j.oauthClientSecret;
+        if (cid && cs) {
+          return { clientId: String(cid), clientSecret: String(cs) };
+        }
+      } catch (_) {}
+
+      const all = t.match(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+      );
+      if (all && all.length >= 2) {
+        const u = all.map((x) => x.toLowerCase());
+        return {
+          clientId: u[u.length - 2],
+          clientSecret: u[u.length - 1],
+        };
+      }
+
+      return { clientId: '', clientSecret: '' };
+    }
+
+    function applyNgrokPaste() {
+      const raw = $('pasteNgrok').value.trim();
+      if (!raw) {
+        notifyInput('Paste ngrok output or a URL first.', true);
+        return;
+      }
+      const urls = extractHttpsUrls(raw);
+      const pick = urls.find((u) => /ngrok|localhost\.tunnel/i.test(u)) || urls[0];
+      if (!pick) {
+        notifyInput('No https:// URL found in paste.', true);
+        return;
+      }
+      $('ngrok').value = normalizeBase(pick);
+      persistInputs();
+      update();
+      notifyInput('Applied ngrok URL.');
+    }
+
+    function applyCliPaste() {
+      const raw = $('pasteCli').value.trim();
+      if (!raw) {
+        notifyInput('Paste CLI output first.', true);
+        return;
+      }
+      const { clientId, clientSecret } = parseOAuthClientCredentials(raw);
+      if (clientId && clientSecret) {
+        $('clientId').value = clientId;
+        $('clientSecret').value = clientSecret;
+        persistInputs();
+        update();
+        notifyInput('Applied Client ID and Client Secret.');
+        return;
+      }
+      if (clientId || clientSecret) {
+        if (clientId) $('clientId').value = clientId;
+        if (clientSecret) $('clientSecret').value = clientSecret;
+        persistInputs();
+        update();
+        notifyInput(
+          'Only found one of OAuth Client Id / Secret—paste the OAuth block or both lines.',
+          true
+        );
+        return;
+      }
+      notifyInput('Could not find OAuth Client Id and Secret in paste.', true);
+    }
+
+    function applyCallbackPaste() {
+      const raw = $('pasteCallback').value.trim();
+      if (!raw) {
+        notifyInput('Paste a callback URL, query string, or JSON first.', true);
+        return;
+      }
+      let code = '';
+      let st = '';
+
+      if (/^\s*\{/.test(raw)) {
+        try {
+          const j = JSON.parse(raw);
+          if (j && typeof j === 'object' && !Array.isArray(j)) {
+            if (j.code != null) code = String(j.code).trim();
+            if (j.state != null) st = String(j.state).trim();
+          }
+        } catch (_) {
+          /* try URL / query below */
+        }
+      }
+
+      if (!code && !st) {
+        try {
+          const forUrl = /^https?:\/\//i.test(raw)
+            ? raw
+            : 'https://placeholder.invalid' + (raw.startsWith('?') ? raw : '?' + raw);
+          const u = new URL(forUrl);
+          code = u.searchParams.get('code') || '';
+          st = u.searchParams.get('state') || '';
+        } catch (_) {
+          const c = raw.match(/(?:[?&])code=([^&\s#]+)/i);
+          const s = raw.match(/(?:[?&])state=([^&\s#]+)/i);
+          if (c) code = decodeURIComponent(c[1]);
+          if (s) st = decodeURIComponent(s[1]);
+        }
+      }
+
+      if (!code && !st) {
+        notifyInput('No code or state found (URL, query, or JSON).', true);
+        return;
+      }
+      if (code) $('code').value = code;
+      if (st) $('state').value = st;
+      persistInputs();
+      update();
+      notifyInput('Applied authorization code' + (st ? ' and state.' : '.'));
+    }
+
+    function applyTokensFromParsedJson(obj) {
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+        notifyInput('Invalid token JSON.', true);
+        return false;
+      }
+      const at = obj.access_token || obj.accessToken;
+      const rt = obj.refresh_token || obj.refreshToken;
+      if (!at && !rt) {
+        notifyInput('JSON has no access_token / refresh_token.', true);
+        return false;
+      }
+      oauthAccessToken = at || '';
+      oauthRefreshToken = rt || '';
+      update();
+      notifyInput('Tokens applied to Homebridge JSON (this tab only).');
+      return true;
+    }
+
+    function applyTokenPaste() {
+      const raw = $('pasteTokens').value.trim();
+      if (!raw) {
+        notifyInput('Paste token JSON first.', true);
+        return;
+      }
+      let obj;
+      try {
+        obj = JSON.parse(raw);
+      } catch {
+        notifyInput('Invalid JSON.', true);
+        return;
+      }
+      applyTokensFromParsedJson(obj);
+    }
+
+    async function exchangeTokensViaServer() {
+      const base = normalizeBase($('ngrok').value);
+      const clientId = $('clientId').value.trim();
+      const clientSecret = $('clientSecret').value;
+      const code = $('code').value.trim();
+      const redirectUri = base ? base + '/callback' : '';
+      if (!clientId || !clientSecret || !code || !redirectUri) {
+        notifyInput('Need Client ID, Client Secret, authorization code, and ngrok URL.', true);
+        return;
+      }
+
+      const btn = $('btnExchangeTokens');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Exchanging…';
+      try {
+        const r = await fetch('/oauth/exchange', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clientId, clientSecret, code, redirectUri }),
+        });
+        let data;
+        try {
+          data = await r.json();
+        } catch {
+          notifyInput('Invalid JSON from helper server.', true);
+          return;
+        }
+        if (!r.ok) {
+          const errText =
+            typeof data.error === 'string'
+              ? data.error
+              : JSON.stringify(data, null, 2);
+          $('pasteTokens').value = errText;
+          notifyInput(data.error || 'Exchange request failed.', true);
+          return;
+        }
+
+        const raw = data.raw;
+        if (typeof raw !== 'string') {
+          notifyInput('Unexpected response from helper server.', true);
+          return;
+        }
+
+        let pretty = raw;
+        try {
+          pretty = JSON.stringify(JSON.parse(raw), null, 2);
+        } catch (_) {
+          /* keep raw */
+        }
+        $('pasteTokens').value = pretty;
+
+        if (data.ok && data.httpStatus === 200) {
+          try {
+            applyTokensFromParsedJson(JSON.parse(raw));
+          } catch {
+            notifyInput('Could not parse tokens from response.', true);
+          }
+        } else {
+          notifyInput(
+            'SmartThings returned HTTP ' + (data.httpStatus ?? '?') + '.',
+            true
+          );
+        }
+      } catch (e) {
+        notifyInput(e instanceof Error ? e.message : String(e), true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.ngrok != null) $('ngrok').value = data.ngrok;
+        if (data.port != null) $('port').value = data.port;
+        if (data.clientId != null) $('clientId').value = data.clientId;
+        if (data.clientSecret != null) $('clientSecret').value = data.clientSecret;
+        if (data.code != null) $('code').value = data.code;
+        if (data.state != null) $('state').value = data.state;
+      } catch (_) {}
+    }
+
+    function clearSaved() {
+      localStorage.removeItem(STORAGE_KEY);
+      oauthAccessToken = '';
+      oauthRefreshToken = '';
+      ['ngrok', 'port', 'clientId', 'clientSecret', 'code', 'state'].forEach((id) => {
+        $(id).value = id === 'port' ? '38400' : '';
+      });
+      ['pasteNgrok', 'pasteCli', 'pasteCallback', 'pasteTokens'].forEach((id) => {
+        $(id).value = '';
+      });
+      persistInputs();
+      update();
+      notifyInput('Cleared saved inputs and this tab’s token cache.');
+    }
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-copy');
+        const text = $(id).textContent || '';
+        try {
+          await navigator.clipboard.writeText(text);
+          $('copyMsg').textContent = 'Copied.';
+          setTimeout(() => { $('copyMsg').textContent = ''; }, 2000);
+        } catch {
+          $('copyMsg').textContent = 'Copy failed—select text manually.';
+        }
+      });
+    });
+
+    $('btnClear').addEventListener('click', clearSaved);
+    $('btnOpenAuth').addEventListener('click', () => {
+      const u = $('outAuthorize').textContent;
+      if (u && u.startsWith('http')) window.open(u, '_blank', 'noopener,noreferrer');
+    });
+    $('btnApplyNgrok').addEventListener('click', applyNgrokPaste);
+    $('btnApplyCli').addEventListener('click', applyCliPaste);
+    $('btnApplyCallback').addEventListener('click', applyCallbackPaste);
+    $('btnApplyTokens').addEventListener('click', applyTokenPaste);
+    $('btnExchangeTokens').addEventListener('click', exchangeTokensViaServer);
+
+    ['ngrok', 'port', 'clientId', 'clientSecret', 'code', 'state'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        schedulePersist();
+        update();
+      });
+      $(id).addEventListener('change', () => {
+        clearTimeout(persistTimer);
+        persistInputs();
+        update();
+      });
+    });
+
+    load();
+    update();
+  </script>
+</body>
+</html>

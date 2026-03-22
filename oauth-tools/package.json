@@ -1,0 +1,16 @@
+{
+  "name": "smartthings-oauth-helper",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Local HTTP server for SmartThings OAuth-In app registration and the authorization callback (use with ngrok).",
+  "scripts": {
+    "start": "node server.js",
+    "smartthings": "npx --yes @smartthings/cli",
+    "smartthings:apps:create": "npx --yes @smartthings/cli apps:create"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "open": "^10.0.0"
+  }
+}
